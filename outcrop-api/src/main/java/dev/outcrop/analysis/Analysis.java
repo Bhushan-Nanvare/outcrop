@@ -47,6 +47,9 @@ public class Analysis {
 	@Column(name = "parse_failure_count")
 	private Integer parseFailureCount;
 
+	@Column(name = "dependency_count")
+	private Integer dependencyCount;
+
 	protected Analysis() {
 	}
 
@@ -70,6 +73,10 @@ public class Analysis {
 	public void recordParse(int classCount, int parseFailureCount) {
 		this.classCount = classCount;
 		this.parseFailureCount = parseFailureCount;
+	}
+
+	public void recordGraph(int dependencyCount) {
+		this.dependencyCount = dependencyCount;
 	}
 
 	public void complete() {
@@ -125,6 +132,10 @@ public class Analysis {
 
 	public Integer getParseFailureCount() {
 		return parseFailureCount;
+	}
+
+	public Integer getDependencyCount() {
+		return dependencyCount;
 	}
 
 }

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import dev.outcrop.clone.CloneFailedException;
 import dev.outcrop.clone.ClonedRepository;
 import dev.outcrop.clone.RepositoryCloner;
+import dev.outcrop.graph.DependencyGraphBuilder;
 import dev.outcrop.parse.JavaSourceParser;
 import dev.outcrop.parse.ParsedSources;
 import dev.outcrop.source.SourceWriter;
@@ -38,6 +39,9 @@ class AnalysisServiceTest {
 
 	@Mock
 	private SourceWriter sourceWriter;
+
+	@Mock
+	private DependencyGraphBuilder graphBuilder;
 
 	@InjectMocks
 	private AnalysisService service;
@@ -73,7 +77,7 @@ class AnalysisServiceTest {
 	}
 
 	@Test
-	void runClonesParsesAndCompletes() {
+	void runClonesParsesBuildsGraphAndCompletes() {
 		Analysis analysis = new Analysis("https://github.com/acme/repo");
 		when(repository.findById(analysis.getId())).thenReturn(Optional.of(analysis));
 		when(repository.save(any(Analysis.class))).thenAnswer(call -> call.getArgument(0));
@@ -81,6 +85,7 @@ class AnalysisServiceTest {
 				.thenReturn(new ClonedRepository(Path.of("no-such-directory"), "a".repeat(40), 42));
 		when(parser.parse(any(Path.class))).thenReturn(new ParsedSources(List.of(), 3));
 		when(sourceWriter.write(any(UUID.class), any(ParsedSources.class))).thenReturn(7);
+		when(graphBuilder.build(analysis.getId())).thenReturn(11);
 
 		Analysis result = service.run(analysis.getId());
 
@@ -89,6 +94,7 @@ class AnalysisServiceTest {
 		assertThat(result.getJavaFileCount()).isEqualTo(42);
 		assertThat(result.getClassCount()).isEqualTo(7);
 		assertThat(result.getParseFailureCount()).isEqualTo(3);
+		assertThat(result.getDependencyCount()).isEqualTo(11);
 		assertThat(result.getFinishedAt()).isNotNull();
 	}
 

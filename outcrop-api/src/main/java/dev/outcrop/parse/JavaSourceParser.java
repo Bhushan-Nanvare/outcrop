@@ -12,6 +12,7 @@ import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.expr.AnnotationExpr;
+import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import dev.outcrop.parse.ParsedSources.ParsedClass;
 import dev.outcrop.parse.ParsedSources.ParsedMethod;
 import java.io.IOException;
@@ -71,7 +72,15 @@ public class JavaSourceParser {
 
 		return unit.getTypes().stream()
 				.map(type -> new ParsedClass(packageName, type.getNameAsString(), kindOf(type), filePath,
-						annotationsOf(type), imports, methodsOf(type)))
+						annotationsOf(type), imports, referencesOf(type), methodsOf(type)))
+				.toList();
+	}
+
+	private List<String> referencesOf(TypeDeclaration<?> type) {
+		return type.findAll(ClassOrInterfaceType.class).stream()
+				.map(ClassOrInterfaceType::getNameAsString)
+				.filter(name -> !name.equals(type.getNameAsString()))
+				.distinct()
 				.toList();
 	}
 

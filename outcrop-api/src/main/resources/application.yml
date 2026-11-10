@@ -5,7 +5,7 @@ spring:
     virtual:
       enabled: true
   datasource:
-    url: jdbc:postgresql://localhost:5432/outcrop
+    url: ${OUTCROP_DB_URL:jdbc:postgresql://localhost:5433/outcrop}
     username: ${OUTCROP_DB_USER:postgres}
     password: ${OUTCROP_DB_PASSWORD}
   jpa:

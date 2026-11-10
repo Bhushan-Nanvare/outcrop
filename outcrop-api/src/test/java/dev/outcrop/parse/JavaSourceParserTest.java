@@ -49,6 +49,7 @@ class JavaSourceParserTest {
 		assertThat(parsedClass.annotations()).containsExactly("RestController");
 		assertThat(parsedClass.imports()).containsExactly("java.util.List",
 				"org.springframework.web.bind.annotation.RestController");
+		assertThat(parsedClass.references()).contains("List", "String");
 		assertThat(parsedClass.methods()).extracting(ParsedSources.ParsedMethod::name)
 				.containsExactly("list", "place");
 		assertThat(parsedClass.methods().getFirst().returnType()).isEqualTo("List<String>");

@@ -13,9 +13,9 @@ statement it produces is anchored to a file and a line.
 
 ## Status
 
-Stage 4 of 11. Running an analysis clones the repository, parses every Java file
-into classes, methods, annotations and imports, stores them, and deletes the
-working copy. Nothing builds the dependency graph yet.
+Stage 5 of 11. Running an analysis clones the repository, parses it, resolves
+the dependencies between its own classes into a graph, and exposes that graph
+over the API. Nothing detects cycles or infers layers yet.
 
 ## Stack
 
@@ -35,7 +35,7 @@ Requires JDK 21, Node 20 or newer, and PostgreSQL.
 Create the database once:
 
 ```
-createdb -U postgres outcrop
+createdb -U postgres -p 5433 outcrop
 ```
 
 The password is read from the environment and is never committed:
@@ -43,6 +43,10 @@ The password is read from the environment and is never committed:
 ```
 setx OUTCROP_DB_PASSWORD your-postgres-password
 ```
+
+The datasource defaults to `jdbc:postgresql://localhost:5433/outcrop`, since this
+PostgreSQL 18 install listens on 5433 rather than the usual 5432. Override the
+whole URL with `OUTCROP_DB_URL` on a machine where that differs.
 
 Backend, from `outcrop-api`:
 
@@ -58,6 +62,7 @@ Listens on port 8080. Flyway applies migrations on startup.
 | `POST /api/analyses/{id}/run` | Clone the repository and record the result |
 | `GET /api/analyses/{id}` | Fetch one analysis |
 | `GET /api/analyses` | List analyses, newest first |
+| `GET /api/analyses/{id}/graph` | Nodes and edges of the dependency graph |
 | `GET /api/meta` | Service name and version |
 | `GET /actuator/health` | Health check |
 
@@ -81,6 +86,29 @@ rather than per file, which duplicates them when one file holds several types.
 A file that fails to parse is counted and skipped rather than failing the run,
 and the count is reported as `parseFailureCount` on the analysis. A repository
 that returns a high number there is telling you the parse is not trustworthy.
+
+## How dependency edges are resolved
+
+Imports alone are not enough. Classes in the same package reference each other
+with no import at all, so an import-only graph silently loses every intra-package
+edge, which in a layered codebase is most of them.
+
+So the parser records every type named anywhere in a class body, and each name is
+resolved in two steps:
+
+1. If an import ends in that simple name, the edge points at that qualified name.
+2. Otherwise the name is tried against the class's own package.
+
+A name that matches neither belongs to the JDK or a third-party library and
+becomes no edge, because the graph only contains classes the repository owns.
+
+Four consequences worth knowing. Wildcard imports are not resolved, since
+`com.acme.*` would mean guessing which type was meant, so a codebase that uses
+them will show fewer edges than it has. Two classes with the same qualified name
+in different modules collapse to the first one seen. Edges are deduplicated, so
+the graph is unweighted and says nothing about how heavily one class uses
+another. A reference inside a comment or a string is not a reference, but a
+reference in dead code still counts.
 
 Frontend, from `outcrop-web`:
 

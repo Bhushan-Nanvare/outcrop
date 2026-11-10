@@ -47,6 +47,11 @@ public class SourceClass {
 	@Column(name = "imported", nullable = false)
 	private List<String> imports;
 
+	@ElementCollection
+	@CollectionTable(name = "source_class_reference", joinColumns = @JoinColumn(name = "source_class_id"))
+	@Column(name = "referenced", nullable = false)
+	private List<String> references;
+
 	protected SourceClass() {
 	}
 
@@ -59,6 +64,7 @@ public class SourceClass {
 		this.filePath = parsed.filePath();
 		this.annotations = parsed.annotations();
 		this.imports = parsed.imports();
+		this.references = parsed.references();
 	}
 
 	public static SourceClass from(UUID analysisId, ParsedClass parsed) {
@@ -99,6 +105,10 @@ public class SourceClass {
 
 	public List<String> getImports() {
 		return imports;
+	}
+
+	public List<String> getReferences() {
+		return references;
 	}
 
 }
