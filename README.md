@@ -145,10 +145,4 @@ exercised by the test suite; that arrives with the integration tests in stage 11
 10. Interactive graph view and endpoint flow tracing.
 11. Integration tests, load testing, containerisation and deployment.
 
-## Why the model comes last
 
-Stages 2 through 8 produce a working tool with no language model involved at
-all. Cycles, layering violations and hotspots are computed from the syntax tree
-and the commit history, so they are reproducible and verifiable. The model is
-added in stage 9 to describe that output in prose. If its quota runs out or the
-API is unavailable, every finding still stands.
